@@ -1,245 +1,262 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { SiteLayout } from "@/components/SiteLayout";
+import { fetchSeo, seoHead } from "@/lib/seo";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { motion } from "framer-motion";
+import { useState } from "react";
+import { serviceIcon } from "@/lib/icons";
 import {
-  Package, CalendarCheck, Route as RouteIcon, Truck, ShieldCheck, Zap,
-  MapPin, Phone, ArrowRight, CheckCircle2, Star,
+  ArrowRight, MapPin, Phone, Search, ClipboardList, PackageCheck, Truck, BadgeCheck,
+  Route as RouteIcon, ReceiptText, Smartphone, Building2, MessageCircle, Quote as QuoteIcon, Star,
 } from "lucide-react";
-import heroImg from "@/assets/hero-courier.jpg";
+import { SiteLayout } from "@/components/SiteLayout";
+import { HeroSlider } from "@/components/site/HeroSlider";
+import { CostCalculator } from "@/components/site/CostCalculator";
+import { SectionHeading, Skeleton } from "@/components/site/ui";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { useBranches, useCompany, useDestinations, useFaqs, useServices, useSetting, useTestimonials } from "@/lib/queries";
+import { telHref, waHref } from "@/lib/format";
+import { trackEvent } from "@/lib/analytics";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Mzedu Swift — Speed You Trust | Parcel Delivery Kenya" },
-      { name: "description", content: "Book and track parcels across Nairobi, Voi, Mombasa, Taveta, Wundanyi and Bura. Fast, reliable, secure courier service." },
-      { property: "og:title", content: "Mzedu Swift — Speed You Trust" },
-      { property: "og:description", content: "Kenya's trusted parcel & booking courier. Fast. Reliable. Secure." },
-    ],
-  }),
+  loader: () => fetchSeo(),
+  head: ({ loaderData }) => seoHead("/", { title: "Mzedu Swift — Parcel Delivery Across Kenya | Book, Track & Price Online", description: "Book parcels online, calculate delivery costs instantly and track every step. Nairobi, Voi, Taveta, Wundanyi, Bura, Mombasa, Diani and more." }, loaderData),
   component: Home,
 });
 
 const fadeUp = {
-  initial: { opacity: 0, y: 24 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: "-80px" },
-  transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] as const },
+  initial: { opacity: 0, y: 20 }, whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, margin: "-60px" }, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] as const },
 };
 
+type Sections = { slider_enabled: boolean; sections: Record<string, boolean> };
+
 function Home() {
+  const cfg = useSetting<Sections>("home_content", { slider_enabled: true, sections: {} }).value;
+  const on = (k: string) => cfg.sections?.[k] !== false;
   return (
     <SiteLayout>
-      {/* HERO */}
-      <section className="relative overflow-hidden bg-gradient-hero text-white">
-        <div className="absolute inset-0 opacity-30 [background:radial-gradient(circle_at_20%_80%,#FF6A0033,transparent_50%)]" />
-        <div className="container relative mx-auto px-4 py-20 lg:py-28 grid lg:grid-cols-2 gap-12 items-center">
-          <motion.div {...fadeUp} className="space-y-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 py-1.5 text-xs font-semibold tracking-wider uppercase">
-              <Zap className="h-3.5 w-3.5 text-orange" /> Speed You Trust
-            </div>
-            <h1 className="font-display text-5xl lg:text-7xl font-extrabold leading-[1.02]">
-              Fast. Reliable.<br />
-              <span className="text-orange">Secure delivery.</span>
-            </h1>
-            <p className="text-lg text-white/80 max-w-xl">
-              We deliver more than parcels — we deliver trust. Book, track, and ship across Kenya
-              with Mzedu Swift's nationwide network.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link to="/book" className="inline-flex items-center gap-2 rounded-full bg-gradient-brand px-6 py-3.5 font-semibold shadow-brand hover:opacity-95 transition">
-                Book a Parcel <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link to="/track" className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-6 py-3.5 font-semibold hover:bg-white/10 transition">
-                Track Parcel
-              </Link>
-              <Link to="/contact" className="inline-flex items-center gap-2 rounded-full px-6 py-3.5 font-semibold text-white/85 hover:text-orange transition">
-                Become a Partner →
-              </Link>
-            </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 pt-4 text-sm text-white/75">
-              {["Nairobi", "Voi", "Mombasa", "Taveta", "Wundanyi", "Bura"].map((c) => (
-                <span key={c} className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-4 w-4 text-orange" /> {c}
-                </span>
-              ))}
-            </div>
-          </motion.div>
-
-          <motion.div {...fadeUp} transition={{ duration: 0.7, delay: 0.1 }} className="relative">
-            <div className="absolute -inset-6 bg-gradient-brand opacity-20 blur-3xl rounded-full" />
-            <div className="relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
-              <img src={heroImg} alt="Mzedu Swift courier delivering a parcel" className="w-full h-[480px] object-cover" />
-            </div>
-            <div className="absolute -bottom-6 -left-6 bg-white text-navy rounded-2xl shadow-soft p-4 flex items-center gap-3 max-w-[260px]">
-              <div className="h-11 w-11 rounded-xl bg-orange/10 flex items-center justify-center">
-                <Truck className="h-5 w-5 text-orange" />
-              </div>
-              <div>
-                <div className="text-xs text-muted-foreground">Live tracking</div>
-                <div className="font-semibold text-sm">MZS-2026-000245</div>
-                <div className="text-xs text-orange font-semibold">In transit • Voi</div>
-              </div>
-            </div>
-          </motion.div>
-        </div>
+      <HeroSlider limit={cfg.slider_enabled === false ? 1 : undefined} />
+      <QuickTrack />
+      {on("services") && <Services />}
+      <section className="container mx-auto px-4 py-20" id="calculator">
+        <SectionHeading eyebrow="Instant pricing" title="What will it cost to send?" intro="Enter your route, weight and declared value for an instant quotation you can download or book straight away." />
+        <CostCalculator variant="compact" />
       </section>
-
-      {/* QUICK TRACK */}
-      <section className="relative -mt-10 z-10">
-        <div className="container mx-auto px-4">
-          <div className="bg-white rounded-2xl shadow-soft border border-border p-5 md:p-6 flex flex-col md:flex-row gap-3 md:items-center">
-            <div className="flex-1">
-              <div className="text-xs font-semibold uppercase tracking-wider text-orange">Track Your Parcel</div>
-              <div className="font-display font-bold text-navy text-lg">Enter your tracking number</div>
-            </div>
-            <form action="/track" className="flex gap-2 flex-1">
-              <input
-                name="t"
-                placeholder="e.g. MZS-2026-000245"
-                className="flex-1 rounded-full border border-input bg-background px-5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-              />
-              <button className="rounded-full bg-gradient-brand px-6 py-3 text-sm font-semibold text-white shadow-brand">
-                Track
-              </button>
-            </form>
-          </div>
-        </div>
-      </section>
-
-      {/* SERVICES */}
-      <section className="container mx-auto px-4 py-20">
-        <motion.div {...fadeUp} className="text-center max-w-2xl mx-auto mb-12">
-          <div className="text-xs font-semibold uppercase tracking-[0.2em] text-orange mb-3">Our Services</div>
-          <h2 className="text-4xl lg:text-5xl font-extrabold text-navy">Everything you need to ship across Kenya</h2>
-        </motion.div>
-        <div className="grid md:grid-cols-3 gap-6">
-          {[
-            { icon: Package, title: "Parcel Services", desc: "Same-day & next-day parcel delivery with full tracking and insurance options." },
-            { icon: CalendarCheck, title: "Booking Services", desc: "Reserve pickups in advance. Schedule once, ship reliably." },
-            { icon: RouteIcon, title: "Route Services", desc: "Door-to-door coverage on our key Kenyan routes and rural branches." },
-          ].map((s, i) => (
-            <motion.div key={s.title} {...fadeUp} transition={{ duration: 0.5, delay: i * 0.08 }}
-              className="group rounded-2xl border border-border bg-card p-7 hover:shadow-brand hover:-translate-y-1 transition">
-              <div className="h-12 w-12 rounded-xl bg-gradient-brand text-white flex items-center justify-center mb-5 shadow-brand">
-                <s.icon className="h-6 w-6" />
-              </div>
-              <h3 className="text-xl font-bold text-navy mb-2">{s.title}</h3>
-              <p className="text-muted-foreground">{s.desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* ROUTES */}
-      <section className="bg-gradient-navy text-white py-20">
-        <div className="container mx-auto px-4">
-          <motion.div {...fadeUp} className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
-            <div>
-              <div className="text-xs font-semibold uppercase tracking-[0.2em] text-orange mb-3">Our Routes</div>
-              <h2 className="text-4xl lg:text-5xl font-extrabold">Trusted lanes across Kenya</h2>
-            </div>
-            <Link to="/routes" className="text-orange font-semibold hover:underline">View all routes →</Link>
-          </motion.div>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {[
-              { n: 1, name: "Nairobi → Voi → Mombasa", eta: "8–10 hrs" },
-              { n: 2, name: "Taveta", eta: "Daily departures" },
-              { n: 3, name: "Taita → Wundanyi", eta: "Same day" },
-              { n: 4, name: "Bura", eta: "Scheduled runs" },
-            ].map((r, i) => (
-              <motion.div key={r.n} {...fadeUp} transition={{ duration: 0.5, delay: i * 0.07 }}
-                className="rounded-2xl bg-white/5 border border-white/10 p-6 hover:bg-white/10 transition">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="h-10 w-10 rounded-xl bg-gradient-brand flex items-center justify-center font-bold shadow-brand">{r.n}</div>
-                  <MapPin className="h-4 w-4 text-orange" />
-                </div>
-                <div className="font-bold text-lg leading-tight mb-1">{r.name}</div>
-                <div className="text-sm text-white/70">{r.eta}</div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* PRICING */}
-      <section className="container mx-auto px-4 py-20">
-        <motion.div {...fadeUp} className="text-center mb-12">
-          <div className="text-xs font-semibold uppercase tracking-[0.2em] text-orange mb-3">Simple Pricing</div>
-          <h2 className="text-4xl lg:text-5xl font-extrabold text-navy">Pay only for the weight you ship</h2>
-        </motion.div>
-        <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-          {[
-            { tag: "Standard", weight: "Up to 5 KG", price: "250", desc: "Perfect for documents, small packages and everyday parcels." },
-            { tag: "Heavy", weight: "Over 5 KG", price: "300", desc: "For larger boxes, bulk items and business shipments." },
-          ].map((p) => (
-            <div key={p.tag} className="rounded-3xl border border-border bg-card p-8 hover:shadow-brand transition">
-              <div className="inline-block rounded-full bg-orange/10 text-orange px-3 py-1 text-xs font-bold uppercase tracking-wider">{p.tag}</div>
-              <div className="mt-4 text-navy font-bold text-xl">{p.weight}</div>
-              <div className="my-4 flex items-end gap-1">
-                <span className="text-5xl font-extrabold text-navy">KES {p.price}</span>
-              </div>
-              <p className="text-muted-foreground">{p.desc}</p>
-              <Link to="/book" className="mt-6 inline-flex items-center gap-2 text-orange font-semibold hover:underline">
-                Book at this rate <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* WHY US */}
-      <section className="container mx-auto px-4 pb-20">
-        <div className="rounded-3xl bg-gradient-brand text-white p-10 lg:p-14 shadow-brand grid md:grid-cols-3 gap-8">
-          {[
-            { icon: Zap, title: "Fast Delivery", desc: "Optimized routes get your parcel there quicker." },
-            { icon: ShieldCheck, title: "Secure & Insured", desc: "Every parcel tracked end-to-end with care." },
-            { icon: Truck, title: "Wide Coverage", desc: "From Nairobi to the coast and beyond." },
-          ].map((f) => (
-            <div key={f.title} className="space-y-3">
-              <f.icon className="h-8 w-8" />
-              <h3 className="font-bold text-xl">{f.title}</h3>
-              <p className="text-white/85">{f.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* TESTIMONIALS */}
-      <section className="container mx-auto px-4 pb-20">
-        <motion.div {...fadeUp} className="text-center mb-12">
-          <div className="text-xs font-semibold uppercase tracking-[0.2em] text-orange mb-3">Trusted by Customers</div>
-          <h2 className="text-4xl lg:text-5xl font-extrabold text-navy">What our customers say</h2>
-        </motion.div>
-        <div className="grid md:grid-cols-3 gap-6">
-          {[
-            { name: "Amina K.", role: "Mombasa", text: "Mzedu Swift delivered my parcel from Nairobi to Mombasa overnight. Tracking was spot on." },
-            { name: "Brian M.", role: "Voi", text: "Reliable booking service every week. The team is friendly and prices are fair." },
-            { name: "Grace W.", role: "Wundanyi", text: "Finally, a courier that actually serves Wundanyi reliably. Highly recommend." },
-          ].map((t) => (
-            <div key={t.name} className="rounded-2xl border border-border bg-card p-6">
-              <div className="flex gap-1 text-orange mb-3">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className="h-4 w-4 fill-current" />)}</div>
-              <p className="text-foreground/85 mb-4">"{t.text}"</p>
-              <div className="text-sm font-semibold text-navy">{t.name} · <span className="text-muted-foreground font-normal">{t.role}</span></div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="container mx-auto px-4 pb-20">
-        <div className="rounded-3xl bg-gradient-navy text-white p-10 lg:p-14 flex flex-col lg:flex-row items-center justify-between gap-8 shadow-soft">
-          <div>
-            <h3 className="text-3xl lg:text-4xl font-extrabold">Ready to ship with Mzedu Swift?</h3>
-            <p className="text-white/80 mt-2">Call 0796 166024 or book online in under a minute.</p>
-          </div>
-          <div className="flex gap-3">
-            <Link to="/book" className="rounded-full bg-gradient-brand px-6 py-3.5 font-semibold shadow-brand">Book Now</Link>
-            <a href="tel:0796166024" className="rounded-full border border-white/25 bg-white/5 px-6 py-3.5 font-semibold flex items-center gap-2">
-              <Phone className="h-4 w-4" /> Call us
-            </a>
-          </div>
-        </div>
-      </section>
+      {on("destinations") && <Destinations />}
+      {on("process") && <Process />}
+      {on("why") && <Why />}
+      {on("branches") && <BranchesPreview />}
+      {on("testimonials") && <Testimonials />}
+      {on("faqs") && <Faqs />}
+      <ContactCta />
     </SiteLayout>
+  );
+}
+
+function QuickTrack() {
+  const [code, setCode] = useState("");
+  const navigate = useNavigate();
+  return (
+    <section className="relative -mt-12 z-20">
+      <div className="container mx-auto px-4">
+        <form onSubmit={(e) => { e.preventDefault(); if (code.trim()) navigate({ to: "/track", search: { t: code.trim().toUpperCase() } }); }}
+          className="bg-card rounded-2xl shadow-soft border border-border p-4 md:p-5 flex flex-col md:flex-row gap-3 md:items-center">
+          <div className="md:w-64 shrink-0">
+            <div className="text-xs font-semibold uppercase tracking-wider text-orange">Track your parcel</div>
+            <div className="font-display font-bold text-navy dark:text-white">Enter your tracking number</div>
+          </div>
+          <label className="sr-only" htmlFor="quick-track">Tracking number</label>
+          <input id="quick-track" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="e.g. MZS-2026-123456" autoComplete="off"
+            className="flex-1 rounded-full border border-input bg-background px-5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+          <button className="rounded-full bg-gradient-brand px-7 py-3 text-sm font-semibold text-white shadow-brand inline-flex items-center justify-center gap-2">
+            <Search className="h-4 w-4" /> Track
+          </button>
+        </form>
+      </div>
+    </section>
+  );
+}
+
+function LucideByName({ name, className }: { name: string; className?: string }) {
+  const I = serviceIcon(name);
+  return <I className={className} />;
+}
+
+function Services() {
+  const { data = [], isLoading } = useServices();
+  return (
+    <section className="container mx-auto px-4 pt-24 pb-4">
+      <SectionHeading eyebrow="Our services" title="Everything you need to send a parcel" />
+      <div className="grid md:grid-cols-3 gap-6">
+        {isLoading ? [0, 1, 2].map((i) => <Skeleton key={i} className="h-56" />) : data.map((s, i) => (
+          <motion.div key={s.id} {...fadeUp} transition={{ ...fadeUp.transition, delay: i * 0.06 }}
+            className="rounded-2xl border border-border bg-card p-7 hover:shadow-soft hover:-translate-y-0.5 transition">
+            <div className="h-12 w-12 rounded-xl bg-gradient-brand text-white flex items-center justify-center mb-5 shadow-brand">
+              <LucideByName name={s.icon} className="h-6 w-6" />
+            </div>
+            <h3 className="text-xl font-bold text-navy dark:text-white mb-2">{s.title}</h3>
+            <p className="text-muted-foreground">{s.summary}</p>
+          </motion.div>
+        ))}
+      </div>
+      <div className="text-center mt-8"><Link to="/services" className="text-orange font-semibold hover:underline">All services →</Link></div>
+    </section>
+  );
+}
+
+function Destinations() {
+  const { data = [], isLoading } = useDestinations();
+  const popular = data.filter((d) => d.is_popular);
+  const others = data.filter((d) => !d.is_popular);
+  return (
+    <section className="bg-gradient-navy text-white py-20">
+      <div className="container mx-auto px-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <SectionHeading light center={false} eyebrow="Where we deliver" title="Popular destinations" intro="From Nairobi through Taita Taveta to the North and South Coast." />
+          <Link to="/routes" className="text-orange font-semibold hover:underline shrink-0 mb-10">View all routes →</Link>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+          {isLoading ? [0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-28 bg-white/10" />) : popular.map((d) => (
+            <div key={d.id} className="rounded-2xl bg-white/5 border border-white/10 p-5 hover:bg-white/10 transition">
+              <MapPin className="h-5 w-5 text-orange" />
+              <div className="mt-3 font-bold text-lg">{d.name}</div>
+              <div className="text-xs text-white/60">{d.region}</div>
+            </div>
+          ))}
+        </div>
+        {others.length ? <p className="mt-6 text-sm text-white/70">Also serving: {others.map((d) => d.name).join(" · ")}</p> : null}
+      </div>
+    </section>
+  );
+}
+
+const STEPS = [
+  { icon: ClipboardList, title: "Get a price", text: "Use the cost calculator with your route, weight and declared value." },
+  { icon: PackageCheck, title: "Book online", text: "Submit your booking and receive a receipt and tracking number instantly." },
+  { icon: Building2, title: "Drop off & pay", text: "Bring your parcel to the pickup branch. Pay by M-Pesa or cash." },
+  { icon: Truck, title: "Track to delivery", text: "Follow every update until the receiver collects the parcel." },
+];
+
+function Process() {
+  return (
+    <section className="container mx-auto px-4 py-20">
+      <SectionHeading eyebrow="How it works" title="From booking to delivery in four steps" />
+      <ol className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {STEPS.map((s, i) => (
+          <motion.li key={s.title} {...fadeUp} transition={{ ...fadeUp.transition, delay: i * 0.06 }} className="relative rounded-2xl border border-border bg-card p-6">
+            <div className="absolute -top-3 left-6 rounded-full bg-navy text-white text-xs font-bold px-2.5 py-1 dark:bg-orange">Step {i + 1}</div>
+            <s.icon className="h-8 w-8 text-orange mt-2" />
+            <h3 className="mt-4 font-bold text-navy dark:text-white text-lg">{s.title}</h3>
+            <p className="text-sm text-muted-foreground mt-1">{s.text}</p>
+          </motion.li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+const WHY = [
+  { icon: ReceiptText, title: "Transparent pricing", text: "Clear published rates. The price you see is calculated by our system — no hidden charges." },
+  { icon: RouteIcon, title: "Real tracking", text: "Every status update is recorded by our branch team, with time and location." },
+  { icon: Smartphone, title: "Book from your phone", text: "Book, pay and download your receipt in minutes — no queue." },
+  { icon: BadgeCheck, title: "A branch network you can visit", text: "Drop off and collect at branches in Nairobi, Voi, Taveta, Wundanyi, Bura and Mombasa." },
+];
+
+function Why() {
+  return (
+    <section className="container mx-auto px-4 pb-20">
+      <div className="rounded-3xl bg-gradient-brand text-white p-8 md:p-12 shadow-brand">
+        <h2 className="text-3xl lg:text-4xl font-extrabold mb-8">Why choose Mzedu Swift</h2>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          {WHY.map((f) => (
+            <div key={f.title} className="space-y-2">
+              <f.icon className="h-8 w-8" />
+              <h3 className="font-bold text-lg">{f.title}</h3>
+              <p className="text-white/85 text-sm">{f.text}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function BranchesPreview() {
+  const { data = [], isLoading } = useBranches();
+  return (
+    <section className="container mx-auto px-4 pb-20">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-2">
+        <SectionHeading center={false} eyebrow="Branches" title="Drop off and collect near you" />
+        <Link to="/branches" className="text-orange font-semibold hover:underline mb-10">All branch details →</Link>
+      </div>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {isLoading ? [0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />) : data.slice(0, 6).map((b) => (
+          <div key={b.id} className="rounded-2xl border border-border bg-card p-5 flex items-start gap-3">
+            <div className="h-10 w-10 rounded-xl bg-orange/10 text-orange flex items-center justify-center shrink-0"><MapPin className="h-5 w-5" /></div>
+            <div className="min-w-0">
+              <div className="font-bold text-navy dark:text-white">{b.name}</div>
+              <div className="text-sm text-muted-foreground truncate">{b.address ?? "Address available on request"}</div>
+              {b.phone ? <a href={telHref(b.phone)} className="text-sm text-orange font-semibold">{b.phone}</a> : null}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Testimonials() {
+  const { data = [] } = useTestimonials();
+  if (!data.length) return null; // only admin-approved testimonials are ever shown
+  return (
+    <section className="container mx-auto px-4 pb-20">
+      <SectionHeading eyebrow="Customers" title="What our customers say" />
+      <div className="grid md:grid-cols-3 gap-6">
+        {data.slice(0, 6).map((t) => (
+          <figure key={t.id} className="rounded-2xl border border-border bg-card p-6">
+            <QuoteIcon className="h-6 w-6 text-orange" />
+            {t.rating ? <div className="flex gap-0.5 text-orange mt-3" aria-label={`${t.rating} out of 5`}>{Array.from({ length: t.rating }).map((_, i) => <Star key={i} className="h-4 w-4 fill-current" />)}</div> : null}
+            <blockquote className="mt-3 text-foreground/85">“{t.quote}”</blockquote>
+            <figcaption className="mt-4 text-sm font-semibold text-navy dark:text-white">{t.customer_name}{t.location ? <span className="text-muted-foreground font-normal"> · {t.location}</span> : null}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Faqs() {
+  const { data = [] } = useFaqs();
+  if (!data.length) return null;
+  return (
+    <section className="container mx-auto px-4 pb-20 max-w-3xl">
+      <SectionHeading eyebrow="FAQ" title="Frequently asked questions" />
+      <Accordion type="single" collapsible className="rounded-2xl border border-border bg-card px-5">
+        {data.map((f) => (
+          <AccordionItem key={f.id} value={f.id}>
+            <AccordionTrigger className="text-left font-semibold text-navy dark:text-white">{f.question}</AccordionTrigger>
+            <AccordionContent className="text-muted-foreground leading-relaxed">{f.answer}</AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
+    </section>
+  );
+}
+
+function ContactCta() {
+  const c = useCompany();
+  return (
+    <section className="container mx-auto px-4">
+      <div className="rounded-3xl bg-gradient-navy text-white p-8 lg:p-14 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 shadow-soft">
+        <div>
+          <h2 className="text-3xl lg:text-4xl font-extrabold">Ready to send a parcel?</h2>
+          <p className="text-white/80 mt-2">Book online now, or talk to us — call {c.phone} or message us on WhatsApp.</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Link to="/book" onClick={() => trackEvent("click_book_parcel", { source: "home_cta" })} className="rounded-full bg-gradient-brand px-6 py-3.5 font-semibold shadow-brand inline-flex items-center gap-2">Book Now <ArrowRight className="h-4 w-4" /></Link>
+          <a href={waHref(c.whatsapp)} target="_blank" rel="noreferrer" onClick={() => trackEvent("click_whatsapp", { source: "home_cta" })} className="rounded-full bg-[#25D366] px-6 py-3.5 font-semibold inline-flex items-center gap-2"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
+          <a href={telHref(c.phone_e164 || c.phone)} onClick={() => trackEvent("click_phone", { source: "home_cta" })} className="rounded-full border border-white/25 bg-white/5 px-6 py-3.5 font-semibold inline-flex items-center gap-2"><Phone className="h-4 w-4" /> Call us</a>
+        </div>
+      </div>
+    </section>
   );
 }

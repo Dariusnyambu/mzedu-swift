@@ -8,7 +8,22 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 
+import { useEffect } from "react";
+import { useRouterState } from "@tanstack/react-router";
+import { Toaster } from "@/components/ui/sonner";
+import { trackEvent } from "@/lib/analytics";
 import appCss from "../styles.css?url";
+
+/** One page_view per navigation; the once-key absorbs re-renders and StrictMode double effects. */
+function PageViewTracker() {
+  const loc = useRouterState({ select: (s) => s.location });
+  const key = (loc.state as { __TSR_key?: string } | undefined)?.__TSR_key ?? loc.href;
+  useEffect(() => {
+    if (loc.pathname.startsWith("/admin")) return;
+    trackEvent("page_view", {}, `pv:${key}`);
+  }, [key, loc.pathname]);
+  return null;
+}
 
 function NotFoundComponent() {
   return (
@@ -73,7 +88,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Mzedu Swift — Speed You Trust | Parcel & Booking, Kenya" },
-      { name: "description", content: "Mzedu Swift is Kenya's trusted parcel and booking courier. Fast, reliable, secure delivery across Nairobi, Voi, Mombasa, Taveta, Wundanyi and Bura." },
+      { name: "description", content: "Book, track and price parcel deliveries across Nairobi, Voi, Mwatate, Taveta, Wundanyi, Bura, Mombasa, Changamwe, Bamburi, Ukunda and Diani with Mzedu Swift." },
       { name: "theme-color", content: "#001B5E" },
       { property: "og:title", content: "Mzedu Swift — Speed You Trust" },
       { property: "og:description", content: "Fast. Reliable. Secure. Kenya's trusted parcel & booking partner." },
@@ -85,6 +100,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" },
       { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: "/favicon.png", type: "image/png" },
     ],
   }),
   shellComponent: RootShell,
@@ -112,7 +128,9 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <PageViewTracker />
       <Outlet />
+      <Toaster richColors position="top-center" />
     </QueryClientProvider>
   );
 }

@@ -1,0 +1,11 @@
+# Supabase CLI config (used by `supabase start` / `supabase functions deploy`)
+project_id = "mzedu-swift"
+
+[functions.mpesa-callback]
+verify_jwt = false   # Safaricom can't send a Supabase JWT; protected by URL secret + STK query
+
+[functions.mpesa-stk-push]
+verify_jwt = false   # public customers call it; protected by booking receipt token
+
+[functions.dispatch-notifications]
+verify_jwt = false   # checks the service-role bearer itself

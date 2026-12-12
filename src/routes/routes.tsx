@@ -1,69 +1,76 @@
+import { fetchSeo, seoHead } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Route as RouteIcon, Clock, CalendarDays, ArrowRight, MapPin } from "lucide-react";
 import { SiteLayout } from "@/components/SiteLayout";
-import { MapPin, Clock, ArrowRight } from "lucide-react";
+import { PageHero, Pill, Skeleton } from "@/components/site/ui";
+import { useDestinations, usePricing, useRoutes } from "@/lib/queries";
+import { formatKES, formatKg } from "@/lib/format";
 
 export const Route = createFileRoute("/routes")({
-  head: () => ({
-    meta: [
-      { title: "Routes — Mzedu Swift" },
-      { name: "description", content: "All Mzedu Swift delivery routes across Kenya: Nairobi, Voi, Mombasa, Taveta, Taita, Wundanyi, Bura." },
-      { property: "og:title", content: "Routes — Mzedu Swift" },
-      { property: "og:description", content: "Our trusted delivery lanes across Kenya." },
-    ],
-  }),
-  component: RoutesPage,
+  loader: () => fetchSeo(),
+  head: ({ loaderData }) => seoHead("/routes", { title: "Routes & Destinations — Mzedu Swift", description: "Delivery routes connecting Nairobi, Voi, Mwatate, Taveta, Wundanyi, Bura, Mombasa, Changamwe, Bamburi, Ukunda and Diani." }, loaderData),
+  component: Routes,
 });
 
-const routes = [
-  { n: 1, name: "Nairobi → Voi → Mombasa", stops: ["Nairobi", "Voi", "Mombasa"], eta: "8–10 hrs", freq: "Daily" },
-  { n: 2, name: "Taveta", stops: ["Nairobi", "Voi", "Taveta"], eta: "10–12 hrs", freq: "Daily" },
-  { n: 3, name: "Taita → Wundanyi", stops: ["Voi", "Mwatate", "Wundanyi"], eta: "Same day", freq: "Daily" },
-  { n: 4, name: "Bura", stops: ["Voi", "Bura"], eta: "Same day", freq: "Scheduled" },
-];
-
-function RoutesPage() {
+function Routes() {
+  const { data: routes = [], isLoading } = useRoutes();
+  const { data: destinations = [] } = useDestinations();
+  const { data: tiers = [] } = usePricing();
+  const name = (id: string) => destinations.find((d) => d.id === id)?.name ?? "…";
   return (
     <SiteLayout>
-      <section className="bg-gradient-hero text-white py-20">
-        <div className="container mx-auto px-4">
-          <div className="text-xs font-semibold uppercase tracking-[0.2em] text-orange mb-3">Our Routes</div>
-          <h1 className="text-5xl font-extrabold max-w-3xl">Trusted delivery lanes across Kenya.</h1>
-          <p className="text-white/80 mt-4 max-w-2xl">We move parcels along key Kenyan corridors with predictable schedules and agent branches at every stop.</p>
-        </div>
-      </section>
-
-      <section className="container mx-auto px-4 py-16 grid lg:grid-cols-2 gap-6">
-        {routes.map((r) => (
-          <div key={r.n} className="rounded-2xl border border-border bg-card p-7 hover:shadow-brand transition">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-11 w-11 rounded-xl bg-gradient-brand text-white font-bold flex items-center justify-center shadow-brand">{r.n}</div>
-                <div>
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground">Route {r.n}</div>
-                  <div className="font-bold text-navy text-lg">{r.name}</div>
-                </div>
-              </div>
-              <span className="rounded-full bg-orange/10 text-orange px-3 py-1 text-xs font-bold">{r.freq}</span>
-            </div>
-            <div className="mt-6">
-              <div className="flex items-center gap-3 flex-wrap">
-                {r.stops.map((s, i) => (
-                  <div key={s} className="flex items-center gap-2">
-                    <div className="flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5">
-                      <MapPin className="h-3.5 w-3.5 text-orange" />
-                      <span className="text-sm font-semibold text-navy">{s}</span>
-                    </div>
-                    {i < r.stops.length - 1 && <ArrowRight className="h-4 w-4 text-muted-foreground" />}
+      <PageHero eyebrow="Routes & destinations" title="Connecting Nairobi, Taita Taveta and the Coast." />
+      <section className="container mx-auto px-4 py-12 grid lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-5">
+          {isLoading ? [0, 1, 2].map((i) => <Skeleton key={i} className="h-36" />) : routes.map((r) => {
+            const chain = [r.origin_destination_id, ...[...r.route_stops].sort((a, b) => a.stop_order - b.stop_order).map((s) => s.destination_id), r.arrival_destination_id];
+            return (
+              <article key={r.id} className="rounded-2xl border border-border bg-card p-6 hover:shadow-soft transition">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-11 w-11 rounded-xl bg-gradient-brand text-white flex items-center justify-center shadow-brand"><RouteIcon className="h-5 w-5" /></div>
+                    <h2 className="font-bold text-lg text-navy dark:text-white">{r.name}</h2>
                   </div>
-                ))}
-              </div>
-              <div className="mt-5 flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground"><Clock className="h-4 w-4 text-orange" /> {r.eta}</div>
-                <Link to="/book" className="text-orange font-semibold text-sm hover:underline">Book on this route →</Link>
-              </div>
-            </div>
+                  {r.status === "active" ? <Pill tone="success">Active</Pill> : <Pill tone="warning">Temporarily unavailable</Pill>}
+                </div>
+                <ol className="mt-5 flex flex-wrap items-center gap-2 text-sm" aria-label="Stops">
+                  {chain.map((id, i) => (
+                    <li key={`${id}-${i}`} className="flex items-center gap-2">
+                      <span className="rounded-full bg-muted px-3 py-1 font-semibold">{name(id)}</span>
+                      {i < chain.length - 1 ? <ArrowRight className="h-3.5 w-3.5 text-orange" /> : null}
+                    </li>
+                  ))}
+                </ol>
+                <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4 text-orange" /> {r.estimated_delivery_text ?? "Ask us about delivery times"}</span>
+                  {r.schedule_text ? <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-orange" /> {r.schedule_text}</span> : null}
+                </div>
+                {r.description ? <p className="mt-3 text-sm text-muted-foreground">{r.description}</p> : null}
+              </article>
+            );
+          })}
+        </div>
+        <aside className="space-y-6">
+          <div className="rounded-3xl bg-gradient-navy text-white p-7 shadow-soft">
+            <h3 className="font-bold text-xl">Delivery rates</h3>
+            <ul className="mt-5 space-y-3">
+              {tiers.map((t) => (
+                <li key={t.id} className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
+                  <span className="text-sm text-white/80">Under {formatKg(t.max_weight_kg)} &amp; under {formatKES(t.max_declared_value)}</span>
+                  <span className="font-display text-xl font-extrabold text-orange">{formatKES(t.price)}</span>
+                </li>
+              ))}
+              <li className="text-sm text-white/70">Larger or higher-value parcels: custom quotation.</li>
+            </ul>
+            <Link to="/calculator" className="mt-6 block text-center rounded-full bg-gradient-brand py-3 font-semibold shadow-brand">Calculate my cost</Link>
           </div>
-        ))}
+          <div className="rounded-3xl border border-border bg-card p-7">
+            <h3 className="font-bold text-navy dark:text-white">All destinations</h3>
+            <ul className="mt-4 grid grid-cols-2 gap-2 text-sm">
+              {destinations.map((d) => <li key={d.id} className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-orange" /> {d.name}</li>)}
+            </ul>
+          </div>
+        </aside>
       </section>
     </SiteLayout>
   );
